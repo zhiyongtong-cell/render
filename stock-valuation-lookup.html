@@ -1,0 +1,906 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>代码速查 · 实时估值与低估判断</title>
+<style>
+  :root{
+    --bg:#f2f5f9;--card:#fff;--ink:#1e2a38;--soft:#607287;--line:#d8e1ea;
+    --blue:#2f6fb0;--blue-soft:#e8f1fa;--teal:#2f8f7d;--teal-soft:#e7f4f0;
+    --orange:#d98324;--orange-soft:#fdf1e2;--red:#c4514a;--red-soft:#f9eae8;
+    --green:#2f9e5f;--green-soft:#e7f5ec;--purple:#7b5aa6;--purple-soft:#f1ebf8;
+    --shadow:0 8px 26px rgba(35,72,110,.10);
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:"PingFang SC","Microsoft YaHei",system-ui,sans-serif;color:var(--ink);background:var(--bg);line-height:1.7}
+  .wrap{max-width:1060px;margin:0 auto;padding:26px 18px 70px}
+  header{text-align:center;padding:8px 0 18px}
+  header h1{font-size:29px;margin:0 0 6px;letter-spacing:1px}
+  header p{margin:0;color:var(--soft);font-size:13.5px}
+  .tag{display:inline-block;background:var(--blue-soft);color:var(--blue);border-radius:99px;padding:3px 12px;font-size:12px;margin-bottom:10px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:22px 24px;box-shadow:var(--shadow);margin-bottom:16px}
+  .card h2{font-size:18px;margin:0 0 6px}
+  h3{font-size:15px;margin:16px 0 8px}
+  .lead{color:var(--soft);font-size:13.5px;margin:0 0 14px}
+  .muted{color:var(--soft);font-size:13px}
+  .searchbar{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+  .searchbar input{font:inherit;font-size:20px;letter-spacing:2px;border:2px solid var(--blue);border-radius:11px;padding:11px 15px;width:230px;font-variant-numeric:tabular-nums}
+  .btn{font:inherit;cursor:pointer;border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:9px;padding:10px 20px;font-size:14px;transition:.18s}
+  .btn:hover{border-color:var(--blue);color:var(--blue)}
+  .btn.primary{background:var(--blue);border-color:var(--blue);color:#fff}
+  .btn:disabled{opacity:.6;cursor:not-allowed}
+  .pill{display:inline-block;border-radius:99px;padding:3px 11px;font-size:12px;font-weight:600}
+  .pill.g{background:var(--green-soft);color:var(--green)}
+  .pill.r{background:var(--red-soft);color:var(--red)}
+  .pill.o{background:var(--orange-soft);color:var(--orange)}
+  .pill.b{background:var(--blue-soft);color:var(--blue)}
+  .status{display:none;margin-top:14px;border-radius:9px;padding:10px 14px;font-size:13.5px}
+  .status.show{display:block}
+  .status.err{background:var(--red-soft);color:var(--red)}
+  .status.info{background:var(--blue-soft);color:var(--blue)}
+  .result{display:none}
+  .result.show{display:block;animation:fade .35s ease}
+  @keyframes fade{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+  .grid2{display:grid;grid-template-columns:1.05fr .95fr;gap:16px}
+  .grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+  @media(max-width:880px){.grid2,.grid3{grid-template-columns:1fr}}
+  .stat{background:#f8fafc;border:1px solid var(--line);border-radius:10px;padding:9px 13px;font-size:12px;color:var(--soft)}
+  .stat b{display:block;color:var(--ink);font-size:18px;font-weight:600;font-variant-numeric:tabular-nums}
+  .price{font-size:44px;font-weight:600;line-height:1.1;font-variant-numeric:tabular-nums}
+  .up{color:var(--red)} .down{color:var(--green)}
+  .verdict{border-radius:14px;padding:18px 20px;margin:8px 0 16px;text-align:center}
+  .verdict .big{font-size:27px;font-weight:600;margin-bottom:4px}
+  .verdict.under{background:var(--red-soft);border:1px solid #ecc}
+  .verdict.fair{background:var(--blue-soft);border:1px solid #cbdcef}
+  .verdict.over{background:var(--green-soft);border:1px solid #cbe4d3}
+  .verdict.obs{background:var(--blue-soft);border:1px solid #cbdcef}
+  .verdict.wait{background:var(--orange-soft);border:1px solid #f0d9b5}
+  .precond{display:flex;gap:8px;align-items:flex-start;padding:6px 0;font-size:13px;border-bottom:1px dashed var(--line)}
+  .precond:last-child{border-bottom:none}
+  .precond .dot{flex:none;width:18px;height:18px;border-radius:50%;background:var(--blue-soft);color:var(--blue);font-size:11px;display:inline-flex;align-items:center;justify-content:center;font-weight:700;margin-top:2px}
+  .step{border:1px solid var(--line);border-radius:11px;padding:11px 14px;margin-bottom:9px;background:#fff}
+  .step-h{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+  .step-h b{color:var(--blue);font-size:14px}
+  .step-h .res{background:var(--blue-soft);color:var(--blue);border-radius:7px;padding:2px 10px;font-size:13px;font-weight:600;font-variant-numeric:tabular-nums}
+  .step-f{color:var(--soft);font-size:12.5px;margin-top:5px}
+  .step-v{font-family:ui-monospace,Consolas,monospace;font-size:12.5px;color:var(--ink);background:#f8fafc;border-radius:6px;padding:5px 9px;margin-top:5px;overflow-x:auto;white-space:nowrap}
+  .bar{height:12px;border-radius:99px;position:relative;background:linear-gradient(90deg,#2f9e5f 0%,#7fc0a0 30%,#9fb6cf 50%,#e0a878 70%,#c4514a 100%);margin:14px 0 6px}
+  .bar .mark{position:absolute;top:-6px;width:4px;height:24px;background:#1e2a38;border-radius:3px;box-shadow:0 0 0 2px #fff}
+  .bar-lbl{display:flex;justify-content:space-between;font-size:11px;color:var(--soft)}
+  table{border-collapse:collapse;width:100%;font-size:13px;margin-top:8px}
+  th,td{border:1px solid var(--line);padding:8px 10px;text-align:left}
+  th{background:var(--blue-soft);font-weight:600}
+  canvas{display:block;max-width:100%;background:#fff;border:1px solid var(--line);border-radius:10px}
+  .note{border-left:3px solid var(--teal);background:var(--teal-soft);border-radius:0 10px 10px 0;padding:10px 14px;font-size:13.5px;margin:10px 0}
+  .warn{border-left:3px solid var(--orange);background:var(--orange-soft);border-radius:0 10px 10px 0;padding:10px 14px;font-size:13.5px;margin:10px 0}
+  .danger-note{border-left:3px solid var(--red);background:var(--red-soft);border-radius:0 10px 10px 0;padding:10px 14px;font-size:13.5px;margin:10px 0}
+  details{border:1px solid var(--line);border-radius:10px;padding:10px 14px;margin-top:12px;font-size:13.5px}
+  summary{cursor:pointer;font-weight:600;color:var(--blue)}
+  footer{text-align:center;color:var(--soft);font-size:12px;margin-top:32px;line-height:1.9}
+  .spinner{display:inline-block;width:15px;height:15px;border:2px solid var(--blue);border-top-color:transparent;border-radius:50%;animation:spin .7s linear infinite;vertical-align:middle}
+  @keyframes spin{to{transform:rotate(360deg)}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <span class="tag">代码速查 · 实时行情 + 估值/价格分位</span>
+    <h1>输入代码，看清估值</h1>
+    <p>支持 A 股（6 位）与港股（5 位）· 自动抓取实时行情与近 5 年历史，估算合理价区间并给出条件化买入参考</p>
+  </header>
+
+  <div class="card">
+    <h2>查询股票</h2>
+    <p class="lead">支持 <b>沪深 A 股</b>（6 位，如 600519）与 <b>港股</b>（5 位，如 00700 腾讯、09988 阿里）。A 股用估值分位回归法；港股因缺少公开日频历史估值，改用价格分位法并标注低置信度。需联网。</p>
+    <div class="searchbar">
+      <input id="code" type="text" placeholder="代码：600519 / 00700" maxlength="9" value="">
+      <button class="btn primary" id="go">查询估值</button>
+      <span class="muted">回车查询 · A股：6位 / sh600519 / 600519.SH · 港股：5位 / hk00700 / 00700.HK</span>
+    </div>
+    <div class="status" id="status"></div>
+  </div>
+
+  <div class="result" id="result">
+    <!-- 基本信息 -->
+    <div class="card">
+      <div class="row" style="justify-content:space-between;align-items:flex-start">
+        <div>
+          <h2 id="sName" style="margin-bottom:2px">—</h2>
+          <div class="muted"><span id="sCode">—</span> · <span id="sBoard">—</span> · 数据截至 <span id="sTime">—</span></div>
+        </div>
+        <div style="text-align:right">
+          <div class="price" id="sPrice">—</div>
+          <div id="sChange" style="font-size:13.5px">—</div>
+        </div>
+      </div>
+      <div class="grid3" style="margin-top:16px" id="quickStats"></div>
+    </div>
+
+    <!-- 结论 -->
+    <div class="card">
+      <h2>估值结论</h2>
+      <div class="verdict" id="verdict">
+        <div class="big" id="verdictBig">—</div>
+        <div id="verdictSub" class="muted">—</div>
+      </div>
+      <div class="grid3" id="fairCards"></div>
+      <div class="bar" id="peBar"><div class="mark" id="peMark" style="left:0%"></div></div>
+      <div class="bar-lbl"><span>历史低位(便宜)</span><span>历史中枢</span><span>历史高位(贵)</span></div>
+      <div class="muted" style="margin-top:8px" id="peNote"></div>
+    </div>
+
+    <!-- 买入参考 -->
+    <div class="card">
+      <h2>买入参考 <span class="pill b" style="font-size:11px">条件化建议 · 非买卖指令</span></h2>
+      <p class="lead">以下结论<b>基于一个前提</b>：你认同"估值会回归历史中枢"，且用于<b>中长期闲钱</b>投资。前提不成立，结论作废。</p>
+      <div class="verdict" id="buyBox">
+        <div class="big" id="buyBig">—</div>
+        <div id="buySub" class="muted">—</div>
+      </div>
+      <div class="grid2">
+        <div>
+          <h3>结论成立的前提（请逐条确认）</h3>
+          <div id="buyPrecond"></div>
+        </div>
+        <div>
+          <h3>还需你自己核实（本工具未覆盖）</h3>
+          <div id="buyChecklist"></div>
+        </div>
+      </div>
+      <div class="danger-note" style="margin-top:14px;margin-bottom:0">
+        <b>决策框架</b>：估值只回答"贵不贵"，不回答"好不好、能不能涨"。低估 → 只是进入观察名单，<b>不等于买入</b>；买入还需基本面质地、增长质量、财务真实性、风险排雷全部过关。
+      </div>
+    </div>
+
+    <!-- 详细计算过程 -->
+    <div class="card">
+      <h2>详细计算过程 <span class="pill b" style="font-size:11px">每一步的输入 → 公式 → 结果</span></h2>
+      <p class="lead">下面是本工具得出上述结论的完整计算链路，逐步展示代入值与中间结果，便于你核对或手动复算。</p>
+      <div id="calcSteps"></div>
+    </div>
+
+    <!-- 明细 + 历史图 -->
+    <div class="grid2">
+      <div class="card">
+        <h2>估值明细</h2>
+        <table id="valTable"><thead><tr><th>指标</th><th>当前</th><th>历史中枢</th><th>当前分位</th></tr></thead><tbody></tbody></table>
+        <div class="muted" style="margin-top:10px">分位 = 当前值在近 5 年历史序列中的位置。越低越便宜，越高越贵。</div>
+      </div>
+      <div class="card">
+        <h2>近 5 年 PE 走势</h2>
+        <canvas id="histChart" width="500" height="270"></canvas>
+        <div class="muted" style="margin-top:6px">红线为当前 PE 水平，虚线为历史中枢。数据点来自东方财富每日估值。</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>方法说明与风险提示</h2>
+      <details open>
+        <summary>合理价是怎么算的？</summary>
+        <div style="margin-top:8px">
+          <p style="margin:6px 0">本工具用<b>估值分位回归法</b>：假设一只股票的估值（PE / PB）长期会回归自身历史中枢。</p>
+          <p style="margin:6px 0">步骤：① 取近 5 年每个交易日的 PE(TTM) 与 PB；② 算出当前 PE / PB 在历史序列中的分位；③ 用当前 EPS(TTM) × 历史 PE 中枢，得到"中性合理价"；同理用 PB 得到另一条合理价；④ 两者按 6:4 加权得到综合合理价，并给出悲观/中性/乐观三档。</p>
+          <p style="margin:6px 0" class="muted">EPS(TTM) = 现价 ÷ 当前 PE(TTM)。估值数据为日频，行情为实时，两者时点可能相差一天。</p>
+          <p style="margin:6px 0" class="warn" style="margin:8px 0"><b>港股不同</b>：公开渠道没有港股日频历史 PE/PB 序列，因此港股改用「近 5 年前复权价格的分位」代替估值分位，并给出当前 PE/PB 单点值。<b>价格低 ≠ 估值低</b>，港股结论置信度明显低于 A 股，请务必自行核对盈利趋势。</p>
+        </div>
+      </details>
+      <details>
+        <summary>这个方法什么时候会失灵？</summary>
+        <div style="margin-top:8px">
+          <p style="margin:6px 0">① <b>周期股</b>：利润大起大落，PE 在周期底部反而高、顶部反而低，分位会误导；② <b>成长股逻辑突变</b>：商业模式或增速发生质变，历史中枢不再适用；③ <b>会计处理变化</b>：并购、减值、一次性损益会扭曲 EPS；④ <b>市场整体估值切换</b>：利率环境或风险偏好系统性变化时，全市场中枢会平移。</p>
+          <p style="margin:6px 0">因此本工具结果<b>仅为参考锚点</b>，不能替代对生意质量、增长可持续性和财报真实性的研究。</p>
+        </div>
+      </details>
+      <div class="danger-note" style="margin-top:14px">
+        <b>重要</b>：低估 ≠ 立刻上涨；高估 ≠ 马上下跌。估值回归可能需要很长时间，也可能永不回归。请结合基本面与技术面独立决策。
+      </div>
+    </div>
+  </div>
+
+  <footer>
+    <div style="max-width:840px;margin:0 auto">
+      <b>数据来源</b>：A股实时行情按腾讯 → 东方财富 → 新浪自动降级，历史估值（PE/PB）来自东方财富每日估值接口；港股行情走腾讯 → 新浪，历史价格来自腾讯前复权日K（价格分位法）。均在浏览器直连获取，仅供参考，请以交易所与上市公司公告为准。<br>
+      <b>买入参考说明</b>：页面中的"买入参考"是基于估值单一维度的条件化提示，不是买卖指令；其成立依赖页面列明的各项前提，且未覆盖基本面、增长质量与财务真实性核实。低估不等于买入，请独立决策。<br>
+      <b>免责声明</b>：以上内容基于公开数据和量化分析，仅供参考，不构成投资建议。市场有风险，投资需谨慎。任何投资决策应结合个人风险承受能力、资金状况和投资目标独立判断，必要时咨询持牌专业机构。过往表现不预示未来收益。
+    </div>
+  </footer>
+</div>
+
+<script>
+/* ============ DOM 选择器 ============ */
+function $(id){return document.getElementById(id);}
+
+/* ============ 代码解析 ============ */
+function parseCode(raw){
+  var s=String(raw||'').trim().toLowerCase().replace(/\s/g,'');
+  // 港股：显式 hk 前缀 / .hk 后缀 / 5 位纯数字
+  var isHK=/^hk\d{5}$/.test(s)||/\.hk$/.test(s)||/^\d{5}$/.test(s);
+  if(isHK){
+    var hk=s.match(/(\d{5})(?:\.hk)?$|hk(\d{5})/);
+    var hkCode=hk?(hk[1]||hk[2]):null;
+    if(hkCode)return {code:hkCode,suf:'HK',market:'港股',hk:true};
+  }
+  var m=s.match(/(\d{6})/);
+  if(!m)return null;
+  var code=m[1];
+  // 沪市：6 开头；深市：0/3 开头；北交所：8/4 开头
+  if(/^6/.test(code))return {code:code,secid:'1.'+code,suf:'SH',market:'沪市',hk:false};
+  if(/^[03]/.test(code))return {code:code,secid:'0.'+code,suf:'SZ',market:'深市',hk:false};
+  if(/^[48]/.test(code))return {code:code,secid:'0.'+code,suf:'BJ',market:'北交所',hk:false};
+  return null;
+}
+
+/* ============ JSONP 请求 ============ */
+var jsonpSeq=0;
+function jsonp(url,cbParam,timeout){
+  return new Promise(function(resolve,reject){
+    var cbName='__stockCb_'+(Date.now())+'_'+(jsonpSeq++);
+    var timer=null;
+    window[cbName]=function(data){
+      clearTimeout(timer);
+      try{delete window[cbName];}catch(e){window[cbName]=null;}
+      if(document.getElementById(cbName))document.getElementById(cbName).remove();
+      resolve(data);
+    };
+    var s=document.createElement('script');
+    s.id=cbName;
+    s.src=url+(url.indexOf('?')>=0?'&':'?')+cbParam+'='+cbName;
+    s.onerror=function(){
+      clearTimeout(timer);
+      try{delete window[cbName];}catch(e){}
+      if(document.getElementById(cbName))document.getElementById(cbName).remove();
+      reject(new Error('网络请求失败，请检查联网或稍后重试'));
+    };
+    timer=setTimeout(function(){
+      try{delete window[cbName];}catch(e){}
+      if(document.getElementById(cbName))document.getElementById(cbName).remove();
+      reject(new Error('请求超时'));
+    },timeout||15000);
+    document.head.appendChild(s);
+  });
+}
+
+/* ============ 通用：加载返回 JS 变量赋值的接口（腾讯/新浪，GBK 编码） ============ */
+function loadScriptVar(url,varName,timeout){
+  return new Promise(function(resolve,reject){
+    var s=document.createElement('script');
+    s.charset='GBK';
+    s.src=url;
+    var done=false,timer=null;
+    function finish(err,val){
+      if(done)return;
+      done=true;
+      clearTimeout(timer);
+      try{if(s.parentNode)s.parentNode.removeChild(s);}catch(e){}
+      if(err)reject(err);else resolve(val);
+    }
+    s.onload=function(){finish(null,window[varName]);};
+    s.onerror=function(){finish(new Error('接口请求失败'));};
+    timer=setTimeout(function(){finish(new Error('接口请求超时'));},timeout||12000);
+    document.head.appendChild(s);
+  });
+}
+
+/* ============ 三个行情源 ============ */
+function quoteFromTencent(c){
+  var prefix=(c.suf==='SH'?'sh':c.suf==='BJ'?'bj':'sz')+c.code;
+  return loadScriptVar('https://qt.gtimg.cn/q='+prefix,'v_'+prefix,12000).then(function(v){
+    if(!v||typeof v!=='string')throw new Error('腾讯接口无数据');
+    var a=v.split('~');
+    if(a.length<46||!a[3])throw new Error('腾讯接口数据异常');
+    var price=num(a[3]),prev=num(a[4]);
+    if(price<=0)throw new Error('腾讯接口价格异常');
+    var pe=num(a[39]),pb=num(a[46]);
+    return {
+      code:a[2]||c.code,name:(a[1]||'—'),
+      price:price,prev:prev,
+      change:num(a[32]),changeAmt:num(a[31]),
+      high:num(a[33]),low:num(a[34]),open:num(a[5]),
+      peDynamic:pe,pbQuote:pb,
+      roe:pe>0?pb/pe*100:0,          // ROE ≈ PB / PE
+      mktcap:num(a[45])*1e8           // 亿元 → 元
+    };
+  });
+}
+function quoteFromEastmoney(c){
+  // f43现价 f44最高 f45最低 f46今开 f57代码 f58名称 f60昨收 f162PE(动) f167PB f170涨跌幅 f116总市值 f173ROE
+  var url='https://push2.eastmoney.com/api/qt/stock/get?secid='+encodeURIComponent(c.secid)+
+          '&fields=f43,f44,f45,f46,f57,f58,f60,f162,f167,f170,f116,f173';
+  return jsonp(url,'cb',12000).then(function(j){
+    if(!j||!j.data||!j.data.f58)throw new Error('东财接口无数据');
+    var d=j.data,price=num(d.f43)/100,prev=num(d.f60)/100;
+    return {
+      code:d.f57||c.code,name:d.f58,
+      price:price,prev:prev,
+      change:num(d.f170)/100,changeAmt:price-prev,
+      high:num(d.f44)/100,low:num(d.f45)/100,open:num(d.f46)/100,
+      peDynamic:num(d.f162)/100,pbQuote:num(d.f167)/100,
+      roe:num(d.f173),mktcap:num(d.f116)
+    };
+  });
+}
+function quoteFromSina(c){
+  var prefix=(c.suf==='SH'?'sh':c.suf==='BJ'?'bj':'sz')+c.code;
+  return loadScriptVar('https://hq.sinajs.cn/list='+prefix,'hq_str_'+prefix,12000).then(function(v){
+    if(!v||typeof v!=='string')throw new Error('新浪接口无数据');
+    var a=v.split(',');
+    if(a.length<10||!a[3])throw new Error('新浪接口数据异常');
+    var price=num(a[3]),prev=num(a[2]);
+    if(price<=0)throw new Error('新浪接口价格异常');
+    return {
+      code:c.code,name:a[0]||'—',
+      price:price,prev:prev,
+      change:prev>0?(price-prev)/prev*100:0,changeAmt:price-prev,
+      high:num(a[4]),low:num(a[5]),open:num(a[1]),
+      peDynamic:0,pbQuote:0,roe:0,mktcap:0   // 新浪无估值字段，由历史估值接口兜底
+    };
+  });
+}
+
+/* ============ 港股行情源（腾讯 / 新浪） ============ */
+function quoteFromTencentHK(c){
+  var prefix='hk'+c.code;
+  return loadScriptVar('https://qt.gtimg.cn/q='+prefix,'v_'+prefix,12000).then(function(v){
+    if(!v||typeof v!=='string')throw new Error('腾讯港股接口无数据');
+    var a=v.split('~');
+    if(a.length<45||!a[3])throw new Error('腾讯港股接口数据异常，请确认代码');
+    var price=num(a[3]),prev=num(a[4]);
+    if(price<=0)throw new Error('腾讯港股价格异常');
+    var pe=num(a[39]),pb=num(a[43]);   // 港股：PE_TTM 在[39]，PB 在[43]
+    return {
+      code:a[2]||c.code,name:(a[1]||'—'),
+      price:price,prev:prev,
+      change:num(a[32]),changeAmt:num(a[31]),
+      high:num(a[33]),low:num(a[34]),open:num(a[5]),
+      peDynamic:pe,pbQuote:pb,
+      roe:pe>0&&pb>0?pb/pe*100:0,
+      mktcap:num(a[45])*1e8,           // 亿港元 → 港元
+      wkHigh:num(a[48]),wkLow:num(a[49]),
+      currency:'HKD'
+    };
+  });
+}
+function quoteFromSinaHK(c){
+  var prefix='rt_hk'+c.code;
+  return loadScriptVar('https://hq.sinajs.cn/list='+prefix,'hq_str_'+prefix,12000).then(function(v){
+    if(!v||typeof v!=='string')throw new Error('新浪港股接口无数据');
+    var a=v.split(',');
+    if(a.length<15||!a[2])throw new Error('新浪港股接口数据异常');
+    // 新浪港股: [1]中文名 [2]今开 [3]昨收 [4]最高 [5]最低 [6]现价 [7]涨跌额 [8]涨跌幅 [12]PE [14]52周低 [15]52周高(可能错位，保守处理)
+    var price=num(a[6]),prev=num(a[3]);
+    if(price<=0)throw new Error('新浪港股价格异常');
+    return {
+      code:c.code,name:a[1]||'—',
+      price:price,prev:prev,
+      change:num(a[8]),changeAmt:num(a[7]),
+      high:num(a[4]),low:num(a[5]),open:num(a[2]),
+      peDynamic:num(a[12]),pbQuote:0,roe:0,mktcap:0,
+      currency:'HKD'
+    };
+  });
+}
+
+/* ============ 港股估值：价格分位法（不可靠性已标注） ============ */
+function fetchHKHistory(c){
+  // 腾讯港股前复权日K，单次约640条，分段拼接拿满约5年
+  function seg(start,end){
+    var varName='__hkK'+Math.random().toString(36).slice(2,8);
+    var url='https://web.ifzq.gtimg.cn/appstock/app/hkfqkline/get?_var='+varName+'&param=hk'+c.code+',day,'+start+','+end+',2000,qfq';
+    return loadScriptVar(url,varName,15000).then(function(j){
+      if(!j||!j.data||!j.data['hk'+c.code])return [];
+      var o=j.data['hk'+c.code];
+      return o.qfqday||o.day||[];
+    });
+  }
+  var d=new Date(),y=d.getFullYear();
+  var y5=y-5;
+  return Promise.all([
+    seg(y5+'-01-01',y5+'-12-31'),
+    seg(y5+1+'-01-01',y5+2+'-12-31'),
+    seg(y5+3+'-01-01',y5+4+'-12-31'),
+    seg(y5+4+'-01-01',y+'-12-31')
+  ]).then(function(arrs){
+    var all=[];
+    arrs.forEach(function(a){all=all.concat(a);});
+    // 去重并按日期排序
+    var seen={},uniq=[];
+    all.forEach(function(r){if(r&&r[0]&&!seen[r[0]]){seen[r[0]]=1;uniq.push(r);}});
+    uniq.sort(function(a,b){return a[0]<b[0]?-1:1;});
+    if(uniq.length<60)throw new Error('港股历史价格数据不足');
+    return uniq;
+  });
+}
+function evaluateHK(quote,kline){
+  // 用历史收盘价算分位（价格分位，非估值分位）
+  var closes=[],dates=[];
+  kline.forEach(function(r){
+    var close=num(r[2]);
+    if(close>0){closes.push(close);dates.push(r[0]);}
+  });
+  if(closes.length<60)throw new Error('有效历史价格不足');
+  var pricePct=percentile(closes,quote.price);
+  var pLow=quantile(closes,0.3),pMid=quantile(closes,0.5),pHigh=quantile(closes,0.7);
+
+  // PE/PB 水平（来自实时行情，仅单点，无历史分位）
+  var pe=quote.peDynamic>0?quote.peDynamic:0;
+  var pb=quote.pbQuote>0?quote.pbQuote:0;
+
+  // 参考性判断：价格分位为主，标注置信度低
+  var verdict,level,reason;
+  if(pricePct<=25){
+    verdict='价格处历史低位';level='under';
+    reason='现价位于近5年价格区间的低位，但价格低≠估值低，须核对盈利是否同步下滑';
+  }else if(pricePct>=75){
+    verdict='价格处历史高位';level='over';
+    reason='现价位于近5年价格区间的高位，安全边际有限';
+  }else{
+    verdict='价格处历史中位';level='fair';
+    reason='现价位于近5年价格区间的中部，无明显高低估信号';
+  }
+
+  var buy;
+  if(pricePct<=25){
+    buy={big:'可进入观察名单（低置信）',cls:'obs',
+      sub:'仅基于价格分位，缺少历史估值分位支撑。',
+      action:'须自行核对 PE/PB 是否也处低位、盈利是否下滑，再决定是否深入。'};
+  }else if(pricePct>=75){
+    buy={big:'暂不建议买入',cls:'wait',
+      sub:'价格处历史高位，追高风险较大。',
+      action:'等待价格回落至历史中枢附近，并结合盈利增长判断。'};
+  }else{
+    buy={big:'中性 · 可观察',cls:'obs',
+      sub:'价格分位无明确信号。',
+      action:'价格不构成买入理由，需依靠基本面逻辑。'};
+  }
+  var precond=[
+    '你理解港股此处用的是「价格分位」而非「估值分位」，置信度低于 A 股',
+    '你认同"价格长期回归历史区间"这一假设（趋势股/成长股可能失效）',
+    '这是中长期闲钱，能承受价格长期不回归甚至继续下跌',
+    '已自行核对 PE/PB 与盈利趋势（本工具无法给出港股历史估值分位）'
+  ];
+  var checklist=[
+    '当前 PE/PB 相对自身历史与同业是否真的偏低',
+    '盈利是否被汇率、会计准则（港股财报口径）扭曲',
+    '港股流动性、汇率(RMB/HKD)、地缘与流动性折价风险',
+    '有无大额减值、关联交易、供股配股摊薄等硬伤',
+    '与 A 股/其他市场同类标的比，哪个性价比更高'
+  ];
+
+  // ===== 详细计算过程（港股：价格分位法） =====
+  var steps=[
+    {t:'① 历史价格样本',f:'取近 5 年前复权日收盘价，4 段拼接后去重排序',
+     v:'K 线 '+kline.length+' 条 → 有效收盘价 '+closes.length+' 个',r:closes.length+' 个交易日'},
+    {t:'② 当前 PE / PB',f:'来自实时行情单点（港股无历史 PE/PB 序列）',
+     v:'现价 '+fmt(quote.price)+' ÷ PE '+fmt(pe)+' = EPS '+fmt(pe>0?quote.price/pe:0),r:'PE '+fmt(pe)+' · PB '+fmt(pb)},
+    {t:'③ 历史价格分位',f:'分位 = 历史价格中 ≤ 现价的比例',
+     v:'现价 '+fmt(quote.price)+' 在 '+closes.length+' 个价格中的位置',r:fmt(pricePct,1)+'%'},
+    {t:'④ 价格三档',f:'取历史价格的 30% / 50% / 70% 分位',
+     v:'低位 '+fmt(pLow)+'　中枢 '+fmt(pMid)+'　高位 '+fmt(pHigh),r:'HK$'+fmt(pLow)+' ~ HK$'+fmt(pHigh)},
+    {t:'⑤ 判断依据',f:'价格分位 ≤25% 低位 / ≥75% 高位 / 其余中位',
+     v:'价格分位 '+fmt(pricePct,1)+'% → '+verdict,r:verdict+'（低置信）'}
+  ];
+
+  return {
+    steps:steps,
+    eps:pe>0?quote.price/pe:0,bps:pb>0?quote.price/pb:0,
+    curPE:pe,curPB:pb,
+    pePct:null,pbPct:null,peMid:0,pbMid:0,   // 港股无历史估值分位
+    pricePct:pricePct,pLow:pLow,pMid:pMid,pHigh:pHigh,
+    fairLow:0,fairMid:0,fairHigh:0,          // 港股不估合理价
+    discount:0,avgPct:pricePct,              // 用价格分位代替
+    verdict:verdict,level:level,reason:reason,
+    buy:buy,precond:precond,checklist:checklist,
+    volatile:false,board:'港股',histDate:(dates[dates.length-1]||''),
+    peArr:closes,dates:dates,hkMode:true
+  };
+}
+
+/* ============ 多源自动降级 ============ */
+function fetchQuote(c){
+  if(c.hk){
+    var hkSources=[
+      {name:'腾讯港股',fn:function(){return quoteFromTencentHK(c);}},
+      {name:'新浪港股',fn:function(){return quoteFromSinaHK(c);}}
+    ];
+    var j=0,hkErr=null;
+    function nextHK(){
+      if(j>=hkSources.length)return Promise.reject(hkErr||new Error('所有港股行情源均不可用'));
+      var src=hkSources[j++];
+      return src.fn().then(function(q){q.source=src.name;return q;}).catch(function(e){
+        hkErr=e;console.warn('[港股行情源] '+src.name+' 失败：'+e.message+'，自动切换');
+        return nextHK();
+      });
+    }
+    return nextHK();
+  }
+  var sources=[
+    {name:'腾讯行情',fn:function(){return quoteFromTencent(c);}},
+    {name:'东方财富',fn:function(){return quoteFromEastmoney(c);}},
+    {name:'新浪行情',fn:function(){return quoteFromSina(c);}}
+  ];
+  var i=0,lastErr=null;
+  function next(){
+    if(i>=sources.length)return Promise.reject(lastErr||new Error('所有行情源均不可用'));
+    var src=sources[i++];
+    return src.fn().then(function(q){q.source=src.name;return q;}).catch(function(e){
+      lastErr=e;
+      console.warn('[行情源] '+src.name+' 失败：'+e.message+'，自动切换');
+      return next();
+    });
+  }
+  return next();
+}
+
+/* ============ 抓取历史估值 ============ */
+function fetchHistory(c){
+  var filter=encodeURIComponent('(SECUCODE="'+c.code+'.'+c.suf+'")');
+  var url='https://datacenter-web.eastmoney.com/api/data/v1/get?reportName=RPT_VALUEANALYSIS_DET'+
+          '&columns=TRADE_DATE%2CCLOSE_PRICE%2CPE_TTM%2CPB_MRQ%2CBOARD_NAME'+
+          '&filter='+filter+'&pageNumber=1&pageSize=1300&sortColumns=TRADE_DATE&sortTypes=-1';
+  return jsonp(url,'callback',20000).then(function(j){
+    if(!j||!j.result||!j.result.data||!j.result.data.length)throw new Error('未获取到历史估值数据');
+    return j.result.data;
+  });
+}
+
+/* ============ 数学工具 ============ */
+function num(v){var n=parseFloat(v);return isNaN(n)?0:n;}
+function quantile(arr,q){
+  if(!arr.length)return 0;
+  var a=arr.slice().sort(function(x,y){return x-y;});
+  var pos=(a.length-1)*q,lo=Math.floor(pos),hi=Math.ceil(pos);
+  if(lo===hi)return a[lo];
+  return a[lo]+(a[hi]-a[lo])*(pos-lo);
+}
+function percentile(arr,v){
+  if(!arr.length)return 50;
+  var below=0;
+  for(var i=0;i<arr.length;i++)if(arr[i]<=v)below++;
+  return below/arr.length*100;
+}
+function mean(arr){
+  if(!arr.length)return 0;
+  var s=0;for(var i=0;i<arr.length;i++)s+=arr[i];return s/arr.length;
+}
+function stdev(arr){
+  if(arr.length<2)return 0;
+  var m=mean(arr),s=0;
+  for(var i=0;i<arr.length;i++)s+=(arr[i]-m)*(arr[i]-m);
+  return Math.sqrt(s/(arr.length-1));
+}
+function fmt(n,d){d=d==null?2:d;return (Math.round(n*Math.pow(10,d))/Math.pow(10,d)).toFixed(d);}
+
+/* ============ 估值核心：分位回归法 ============ */
+function evaluate(quote,hist){
+  // 清洗历史序列：剔除无效与极端值
+  var peArr=[],pbArr=[],dates=[],peSeries=[];
+  hist.forEach(function(r){
+    var pe=num(r.PE_TTM),pb=num(r.PB_MRQ);
+    if(pe>0&&pe<500){peArr.push(pe);peSeries.push(pe);dates.push(r.TRADE_DATE);}
+    if(pb>0&&pb<100)pbArr.push(pb);
+  });
+  if(peArr.length<30)throw new Error('有效历史估值数据不足，无法计算分位');
+
+  // 以最新一日收盘价与估值反推 EPS / BPS，保证口径一致
+  var latest=null;
+  for(var i=0;i<hist.length;i++){
+    if(num(hist[i].PE_TTM)>0&&num(hist[i].PB_MRQ)>0){latest=hist[i];break;}
+  }
+  if(!latest)throw new Error('历史估值数据异常');
+  var close=num(latest.CLOSE_PRICE);
+  var eps=close/num(latest.PE_TTM);
+  var bps=close/num(latest.PB_MRQ);
+  if(eps<=0||bps<=0)throw new Error('每股盈利/净资产数据异常');
+
+  // 当前 PE / PB（用实时价，口径与历史一致）
+  var curPE=quote.price/eps;
+  var curPB=quote.price/bps;
+
+  // 历史分位与中枢
+  var pePct=percentile(peArr,curPE);
+  var pbPct=percentile(pbArr,curPB);
+  var peMid=quantile(peArr,0.5);
+  var pbMid=quantile(pbArr,0.5);
+  var peLow=quantile(peArr,0.3);
+  var peHigh=quantile(peArr,0.7);
+  var pbLow=quantile(pbArr,0.3);
+  var pbHigh=quantile(pbArr,0.7);
+
+  // 三档合理价：PE 法与 PB 法分别算，再按 6:4 加权
+  function combine(pe,pb){return eps*pe*0.6+bps*pb*0.4;}
+  var fairLow=combine(peLow,pbLow);
+  var fairMid=combine(peMid,pbMid);
+  var fairHigh=combine(peHigh,pbHigh);
+
+  var discount=(fairMid-quote.price)/fairMid*100;
+  var avgPct=pePct*0.6+pbPct*0.4;
+
+  // 低估判断：分位为主、折价率为辅
+  var verdict,level,reason;
+  if(avgPct<=20&&discount>=12){
+    verdict='显著低估';level='under';
+    reason='当前估值处于历史低位，且现价明显低于合理中枢';
+  }else if(avgPct<=35&&discount>=5){
+    verdict='偏低估';level='under';
+    reason='估值分位偏低，现价低于合理中枢';
+  }else if(avgPct>=75||discount<=-20){
+    verdict='偏高估';level='over';
+    reason='当前估值处于历史高位，或现价已明显超过合理中枢';
+  }else if(avgPct>=60||discount<=-10){
+    verdict='略偏高';level='over';
+    reason='估值分位偏高，需警惕透支预期';
+  }else{
+    verdict='估值合理';level='fair';
+    reason='估值分位与现价基本处于历史常态区间';
+  }
+
+  // 周期股 / 高波动提示
+  var peStd=stdev(peArr),peMean=mean(peArr);
+  var volatile=peMean>0&&(peStd/peMean)>0.55;
+
+  // ===== 详细计算过程（透明化每一步） =====
+  var cur=quote.currency==='HKD'?'HK$':'¥';
+  var steps=[
+    {t:'① 历史样本清洗',f:'保留 0 < PE < 500 的交易日；PB 保留 0 < PB < 100',
+     v:'原始 '+hist.length+' 条 → PE 有效 '+peArr.length+' 条，PB 有效 '+pbArr.length+' 条',r:peArr.length+' 个交易日'},
+    {t:'② 反推每股盈利 EPS',f:'EPS = 最新收盘价 ÷ 最新 PE(TTM)',
+     v:fmt(close)+' ÷ '+fmt(num(latest.PE_TTM)),r:cur+fmt(eps)},
+    {t:'③ 反推每股净资产 BPS',f:'BPS = 最新收盘价 ÷ 最新 PB',
+     v:fmt(close)+' ÷ '+fmt(num(latest.PB_MRQ)),r:cur+fmt(bps)},
+    {t:'④ 当前 PE',f:'当前 PE = 实时价 ÷ EPS（口径与历史一致）',
+     v:fmt(quote.price)+' ÷ '+fmt(eps),r:fmt(curPE)},
+    {t:'⑤ 当前 PB',f:'当前 PB = 实时价 ÷ BPS',
+     v:fmt(quote.price)+' ÷ '+fmt(bps),r:fmt(curPB)},
+    {t:'⑥ 历史分位数',f:'取 PE/PB 序列的 30% / 50% / 70% 分位',
+     v:'PE: '+fmt(peLow)+' / '+fmt(peMid)+' / '+fmt(peHigh)+'　PB: '+fmt(pbLow)+' / '+fmt(pbMid)+' / '+fmt(pbHigh),r:'三档基准'},
+    {t:'⑦ 当前估值分位',f:'分位 = 历史序列中 ≤ 当前值的比例',
+     v:'PE '+fmt(curPE)+' → '+fmt(pePct,1)+'%　PB '+fmt(curPB)+' → '+fmt(pbPct,1)+'%',r:'综合 '+fmt(avgPct,1)+'%（6:4）'},
+    {t:'⑧ 中性合理价',f:'EPS×PE中位×0.6 + BPS×PB中位×0.4',
+     v:fmt(eps)+'×'+fmt(peMid)+'×0.6 + '+fmt(bps)+'×'+fmt(pbMid)+'×0.4',r:cur+fmt(fairMid)},
+    {t:'⑨ 悲观 / 乐观价',f:'分别用 30% / 70% 分位的 PE、PB 代入⑧',
+     v:'30% 分位 → '+cur+fmt(fairLow)+'　70% 分位 → '+cur+fmt(fairHigh),r:cur+fmt(fairLow)+' ~ '+cur+fmt(fairHigh)},
+    {t:'⑩ 折价率',f:'(合理中枢 − 现价) ÷ 合理中枢',
+     v:'('+fmt(fairMid)+' − '+fmt(quote.price)+') ÷ '+fmt(fairMid),r:(discount>=0?'低 ':'高 ')+fmt(Math.abs(discount),1)+'%'},
+    {t:'⑪ 波动性校验',f:'变异系数 = PE 标准差 ÷ 均值；>0.55 视为周期股',
+     v:'标准差 '+fmt(peStd)+' ÷ 均值 '+fmt(peMean)+' = '+fmt(peMean>0?peStd/peMean:0,2),r:volatile?'波动过大 · 结论降级':'正常'}
+  ];
+
+  // ===== 买入参考：条件化结论，比估值结论更保守 =====
+  var buy;
+  if(volatile){
+    buy={
+      big:'暂不建议买入',cls:'wait',
+      sub:'历史估值剧烈波动，分位法在此失效，估值信号不可作为买入依据。',
+      action:'若确有兴趣，须改用 PB / 盈利拐点框架，并自行判断周期位置——本工具的结论对此类公司不适用。'
+    };
+  }else if(avgPct<=20&&discount>=12){
+    buy={
+      big:'可进入观察名单',cls:'under',
+      sub:'估值显著偏低，但"低估"不等于"买入"。',
+      action:'若下方前提全部成立、且待核实项无硬伤，可考虑小仓位分批介入；否则继续观察。'
+    };
+  }else if(avgPct<=35&&discount>=5){
+    buy={
+      big:'可继续跟踪',cls:'obs',
+      sub:'估值偏低但优势不极端，需更多证据。',
+      action:'若基本面核实过关，可等价格进一步回落至悲观合理价附近再分批评估。'
+    };
+  }else if(avgPct>=75||discount<=-20){
+    buy={
+      big:'暂不建议买入',cls:'over',
+      sub:'估值处于历史高位或明显超过合理中枢，安全边际不足。',
+      action:'除非有强成长逻辑且你能承受估值回落风险，否则应等待估值回归或价格回落。'
+    };
+  }else if(avgPct>=60||discount<=-10){
+    buy={
+      big:'暂不建议买入',cls:'wait',
+      sub:'估值偏高，当前介入赔率不佳。',
+      action:'建议等待估值分位回落至 40% 以下，或价格接近中性合理价时再评估。'
+    };
+  }else{
+    buy={
+      big:'中性 · 可观察',cls:'obs',
+      sub:'估值处于历史常态区间，无明显便宜或昂贵。',
+      action:'估值不构成买入理由。若非常看好，需依靠基本面逻辑，而非"估值划算"。'
+    };
+  }
+  var precond=[
+    '你认同"估值长期回归历史中枢"这一假设（否则本工具全篇无效）',
+    '这是中长期闲钱，能承受估值长期不回归甚至继续下跌',
+    '买入后若下跌 20%，你能按原逻辑应对而非恐慌割肉',
+    '本结论仅为估值单一维度，已阅读下方"还需核实"清单'
+  ];
+  var checklist=[
+    '生意是否看得懂、是否有真实护城河（本工具未验证）',
+    '利润增长是否有经营现金流支撑、是否有财务造假信号',
+    '有无大额商誉、高质押、大股东减持、非标审计等硬伤',
+    '增长能否持续：是行业景气还是自身份额提升',
+    '是否有比它更好的替代标的（机会成本）'
+  ];
+
+  return {
+    buy:buy,precond:precond,checklist:checklist,steps:steps,
+    eps:eps,bps:bps,curPE:curPE,curPB:curPB,
+    pePct:pePct,pbPct:pbPct,peMid:peMid,pbMid:pbMid,
+    peLow:peLow,peHigh:peHigh,pbLow:pbLow,pbHigh:pbHigh,
+    fairLow:fairLow,fairMid:fairMid,fairHigh:fairHigh,
+    discount:discount,avgPct:avgPct,
+    verdict:verdict,level:level,reason:reason,
+    volatile:volatile,board:latest.BOARD_NAME||'',
+    histDate:latest.TRADE_DATE||'',
+    peArr:peSeries,dates:dates
+  };
+}
+
+/* ============ 渲染 ============ */
+function render(quote,ev){
+  var cur=quote.currency==='HKD'?'HK$':'¥';
+  $('result').classList.add('show');
+  $('sName').textContent=quote.name;
+  $('sCode').textContent=quote.code;
+  $('sBoard').textContent=ev.board||'—';
+  $('sTime').textContent=(ev.histDate||'').slice(0,10);
+  $('sPrice').textContent=(quote.currency==='HKD'?'HK$':'¥')+fmt(quote.price);
+  var up=quote.change>=0;
+  $('sPrice').className='price '+(up?'up':'down');
+  $('sChange').className=up?'up':'down';
+  $('sChange').textContent=(up?'+':'')+fmt(quote.changeAmt)+'  ('+(up?'+':'')+fmt(quote.change)+'%)';
+
+  $('quickStats').innerHTML=
+    '<div class="stat">市盈率 PE(TTM)<b>'+(ev.curPE>0?fmt(ev.curPE):'—')+'</b></div>'+
+    '<div class="stat">市净率 PB<b>'+(ev.curPB>0?fmt(ev.curPB):'—')+'</b></div>'+
+    '<div class="stat">每股收益 EPS(TTM)<b>'+(ev.eps>0?cur+fmt(ev.eps):'—')+'</b></div>'+
+    '<div class="stat">每股净资产 BPS<b>'+(ev.bps>0?cur+fmt(ev.bps):'—')+'</b></div>'+
+    '<div class="stat">ROE(推算)<b>'+(quote.roe>0?fmt(quote.roe)+'%':'—')+'</b></div>'+
+    '<div class="stat">总市值<b>'+(quote.mktcap>0?fmt(quote.mktcap/1e8,0)+' 亿'+(quote.currency==='HKD'?'港元':''):'—')+'</b></div>';
+
+  // 结论卡
+  var v=$('verdict');
+  v.className='verdict '+(ev.level==='under'?'under':ev.level==='over'?'over':'fair');
+  $('verdictBig').textContent=ev.verdict;
+  if(ev.hkMode){
+    $('verdictSub').innerHTML=ev.reason+' · 近5年<b>价格</b>分位 '+fmt(ev.pricePct,0)+'%（非估值分位，置信度较低）';
+  }else{
+    var discTxt=ev.discount>=0?('现价较合理中枢低 '+fmt(ev.discount)+'%'):('现价较合理中枢高 '+fmt(-ev.discount)+'%');
+    $('verdictSub').innerHTML=ev.reason+' · '+discTxt+' · 综合估值分位 '+fmt(ev.avgPct,0)+'%';
+  }
+
+  if(ev.hkMode){
+    $('fairCards').innerHTML=
+      '<div class="stat" style="text-align:center">5年价格低位<b style="color:var(--green)">'+cur+fmt(ev.pLow)+'</b><span>近5年30%分位</span></div>'+
+      '<div class="stat" style="text-align:center;border-color:var(--blue);background:var(--blue-soft)">5年价格中枢<b style="color:var(--blue)">'+cur+fmt(ev.pMid)+'</b><span>近5年中位数</span></div>'+
+      '<div class="stat" style="text-align:center">5年价格高位<b style="color:var(--red)">'+cur+fmt(ev.pHigh)+'</b><span>近5年70%分位</span></div>';
+  }else{
+    $('fairCards').innerHTML=
+      '<div class="stat" style="text-align:center">悲观合理价<b style="color:var(--green)">'+cur+fmt(ev.fairLow)+'</b><span>历史 30% 分位</span></div>'+
+      '<div class="stat" style="text-align:center;border-color:var(--blue);background:var(--blue-soft)">中性合理价<b style="color:var(--blue)">'+cur+fmt(ev.fairMid)+'</b><span>历史中枢</span></div>'+
+      '<div class="stat" style="text-align:center">乐观合理价<b style="color:var(--red)">'+cur+fmt(ev.fairHigh)+'</b><span>历史 70% 分位</span></div>';
+  }
+
+  $('peMark').style.left=Math.max(0,Math.min(100,ev.avgPct))+'%';
+  if(ev.hkMode){
+    $('peNote').innerHTML='<b style="color:var(--orange)">港股说明</b>：当前 PE '+fmt(ev.curPE)+' · PB '+fmt(ev.curPB)+'。港股缺少公开的日频历史估值序列，故此处用「价格分位 '+fmt(ev.pricePct,0)+'%」代替「估值分位」——价格低不等于估值低，须自行核对盈利趋势，结论置信度低于 A 股。';
+  }else{
+    $('peNote').innerHTML='综合分位 <b>'+fmt(ev.avgPct,0)+'%</b>（PE 分位 '+fmt(ev.pePct,0)+'% · PB 分位 '+fmt(ev.pbPct,0)+'%）—— 表示当前估值比近 5 年中约 '+fmt(ev.avgPct,0)+'% 的交易日更贵。'+
+      (ev.volatile?' <b style="color:var(--orange)">注意：该股历史 PE 波动很大，分位回归的参考价值下降，需排查是否为周期股。</b>':'');
+  }
+
+  // 买入参考
+  var bb=$('buyBox');
+  bb.className='verdict '+ev.buy.cls;
+  $('buyBig').textContent=ev.buy.big;
+  $('buySub').innerHTML=ev.buy.sub+'<br><span style="color:var(--blue)">'+ev.buy.action+'</span>';
+  $('buyPrecond').innerHTML=ev.precond.map(function(t,i){
+    return '<div class="precond"><span class="dot">'+(i+1)+'</span><span>'+t+'</span></div>';
+  }).join('');
+  $('buyChecklist').innerHTML=ev.checklist.map(function(t,i){
+    return '<div class="precond"><span class="dot" style="background:var(--orange-soft);color:var(--orange)">'+(i+1)+'</span><span>'+t+'</span></div>';
+  }).join('');
+
+  // 详细计算过程
+  $('calcSteps').innerHTML=(ev.steps||[]).map(function(s){
+    return '<div class="step">'+
+      '<div class="step-h"><b>'+s.t+'</b><span class="res">'+s.r+'</span></div>'+
+      '<div class="step-f">公式：'+s.f+'</div>'+
+      '<div class="step-v">代入：'+s.v+'</div>'+
+    '</div>';
+  }).join('');
+
+  if(ev.hkMode){
+    $('valTable').querySelector('tbody').innerHTML=
+      '<tr><td>近5年价格分位</td><td>'+cur+fmt(quote.price)+'</td><td>'+cur+fmt(ev.pMid)+'</td><td>'+fmt(ev.pricePct,0)+'%</td></tr>'+
+      '<tr><td>PE(TTM)</td><td>'+(ev.curPE>0?fmt(ev.curPE):'—')+'</td><td colspan="2" class="muted">无历史分位</td></tr>'+
+      '<tr><td>PB</td><td>'+(ev.curPB>0?fmt(ev.curPB):'—')+'</td><td colspan="2" class="muted">无历史分位</td></tr>';
+  }else{
+    $('valTable').querySelector('tbody').innerHTML=
+      '<tr><td>PE(TTM)</td><td>'+fmt(ev.curPE)+'</td><td>'+fmt(ev.peMid)+'</td><td>'+fmt(ev.pePct,0)+'%</td></tr>'+
+      '<tr><td>PB(MRQ)</td><td>'+fmt(ev.curPB)+'</td><td>'+fmt(ev.pbMid)+'</td><td>'+fmt(ev.pbPct,0)+'%</td></tr>'+
+      '<tr><td>股价</td><td>'+cur+fmt(quote.price)+'</td><td>'+cur+fmt(ev.fairMid)+'</td><td>'+fmt(ev.discount,0)+'% 折价</td></tr>';
+  }
+
+  drawChart(ev);
+}
+
+function drawChart(ev){
+  var c=$('histChart');if(!c)return;
+  var ctx=c.getContext('2d'),W=c.width,H=c.height;
+  ctx.clearRect(0,0,W,H);
+  var pad={l:44,r:12,t:14,b:26};
+  var cw=W-pad.l-pad.r,ch=H-pad.t-pad.b;
+  var arr=ev.peArr;
+  if(!arr.length)return;
+  var max=Math.max.apply(null,arr),min=Math.min.apply(null,arr);
+  max=Math.max(max,ev.curPE)*1.08;min=Math.min(min,ev.curPE)*0.92;
+  if(max<=min)max=min+1;
+  function X(i){return pad.l+i/(arr.length-1)*cw;}
+  function Y(v){return pad.t+ch-(v-min)/(max-min)*ch;}
+  // 网格
+  ctx.strokeStyle='#eef2f6';ctx.lineWidth=1;
+  for(var g=0;g<=4;g++){
+    var y=pad.t+ch*g/4;
+    ctx.beginPath();ctx.moveTo(pad.l,y);ctx.lineTo(W-pad.r,y);ctx.stroke();
+    ctx.fillStyle='#9aa9b8';ctx.font='10px sans-serif';ctx.textAlign='right';
+    ctx.fillText(fmt(max-(max-min)*g/4,0),pad.l-5,y+3);
+  }
+  // PE 曲线
+  ctx.beginPath();
+  arr.forEach(function(v,i){if(i===0)ctx.moveTo(X(i),Y(v));else ctx.lineTo(X(i),Y(v));});
+  ctx.strokeStyle='#7fa9d4';ctx.lineWidth=1.5;ctx.stroke();
+  // 中枢线
+  ctx.beginPath();ctx.moveTo(pad.l,Y(ev.peMid));ctx.lineTo(W-pad.r,Y(ev.peMid));
+  ctx.strokeStyle='#9aa9b8';ctx.setLineDash([5,4]);ctx.stroke();ctx.setLineDash([]);
+  // 当前 PE 线
+  ctx.beginPath();ctx.moveTo(pad.l,Y(ev.curPE));ctx.lineTo(W-pad.r,Y(ev.curPE));
+  ctx.strokeStyle='#c4514a';ctx.lineWidth=2;ctx.stroke();
+  ctx.fillStyle='#c4514a';ctx.font='11px sans-serif';ctx.textAlign='left';
+  ctx.fillText('当前 '+fmt(ev.curPE,1),pad.l+4,Y(ev.curPE)-5);
+  // 横轴
+  ctx.fillStyle='#9aa9b8';ctx.font='10px sans-serif';
+  ctx.textAlign='left';ctx.fillText('5年前',pad.l,H-8);
+  ctx.textAlign='right';ctx.fillText('最新',W-pad.r,H-8);
+}
+
+/* ============ 主流程 ============ */
+function setStatus(msg,cls){
+  var el=$('status');
+  el.className='status show '+(cls||'info');
+  el.innerHTML=msg;
+}
+function doQuery(){
+  var c=parseCode($('code').value);
+  if(!c){setStatus('请输入有效的股票代码：A股 6 位 / 港股 5 位（如 00700）','err');return;}
+  $('go').disabled=true;
+  $('result').classList.remove('show');
+  setStatus('<span class="spinner"></span> 正在抓取 '+c.market+'「'+c.code+'」实时行情与历史数据…','info');
+
+  var task;
+  if(c.hk){
+    task=Promise.all([fetchQuote(c),fetchHKHistory(c)]).then(function(res){
+      var quote=res[0],kline=res[1];
+      quote.currency='HKD';
+      setStatus('数据抓取成功，正在计算港股价格分位…','info');
+      var ev=evaluateHK(quote,kline);
+      render(quote,ev);
+      setStatus('完成 · 港股行情来源：<b>'+(quote.source||'—')+'</b> · 价格历史来源：腾讯（近5年前复权）· 截至 '+(ev.histDate||''),'info');
+    });
+  }else{
+    task=Promise.all([fetchQuote(c),fetchHistory(c)]).then(function(res){
+      var quote=res[0],hist=res[1];
+      setStatus('数据抓取成功，正在计算估值分位…','info');
+      var ev=evaluate(quote,hist);
+      render(quote,ev);
+      setStatus('完成 · 实时行情来源：<b>'+(quote.source||'—')+'</b> · 估值历史来源：东方财富 · 历史截至 '+(ev.histDate||'').slice(0,10),'info');
+    });
+  }
+  task.catch(function(e){
+    setStatus('<b>查询失败：</b>'+e.message+'。请检查代码是否正确、网络是否畅通，或稍后重试。','err');
+  }).finally(function(){
+    $('go').disabled=false;
+  });
+}
+$('go').addEventListener('click',doQuery);
+$('code').addEventListener('keydown',function(e){if(e.key==='Enter')doQuery();});
+</script>
+</body>
+</html>
